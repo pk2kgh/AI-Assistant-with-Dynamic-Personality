@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Personality Chat Bot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #0f1115;
+            --bg-surface: #161920;
+            --bg-elevated: #1c2029;
+            --border-subtle: #262b36;
+            --border-strong: #373f4f;
+            --text-primary: #eef1f6;
+            --text-secondary: #8c96a8;
+            --text-muted: #5c6575;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --user-msg-bg: #1e293b;
+            --user-msg-border: #334155;
+            --ai-msg-bg: #161920;
+            --status-green: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-canvas);
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 32px 32px;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .chat-container {
+            width: 820px;
+            max-width: 100%;
+            height: 82vh;
+            max-height: 760px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .app-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-subtle);
+            background-color: var(--bg-elevated);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .header-title-group h1 {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title-group h1::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: var(--status-green);
+            border-radius: 1px;
+        }
+
+        .header-subtitle {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding-left: 18px;
+        }
+
+        .header-meta {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--text-secondary);
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            padding: 4px 10px;
+            border-radius: 3px;
+            letter-spacing: 0.04em;
+        }
+
+        /* Chat Area */
+        .chat-box {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            background-color: var(--bg-canvas);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Custom Scrollbar */
+        .chat-box::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-box::-webkit-scrollbar-track {
+            background: var(--bg-canvas);
+        }
+        .chat-box::-webkit-scrollbar-thumb {
+            background: var(--border-strong);
+            border-radius: 3px;
+        }
+
+        /* Message Rows */
+        .chat-message {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .chat-message.user {
+            align-items: flex-end;
+        }
+
+        .chat-message.ai {
+            align-items: flex-start;
+        }
+
+        /* Pure-CSS Sender Label */
+        .chat-message.user::before {
+            content: 'OPERATOR';
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 0.08em;
+            margin-bottom: 5px;
+            margin-right: 2px;
+        }
+
+        .chat-message.ai::before {
+            content: 'SYSTEM OUTPUT';
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--accent);
+            letter-spacing: 0.08em;
+            margin-bottom: 5px;
+            margin-left: 2px;
+        }
+
+        .message-bubble {
+            max-width: 78%;
+            padding: 12px 16px;
+            font-size: 14px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            border-radius: 4px;
+        }
+
+        .message-bubble.user {
+            background-color: var(--user-msg-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--user-msg-border);
+        }
+
+        .message-bubble.ai {
+            background-color: var(--ai-msg-bg);
+            color: #d7dde8;
+            border: 1px solid var(--border-subtle);
+            border-left: 2px solid var(--accent);
+        }
+
+        /* Input / Control Dock */
+        .input-container {
+            padding: 16px 20px;
+            background-color: var(--bg-elevated);
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        textarea {
+            flex: 1 1 100%;
+            height: 68px;
+            padding: 12px 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+            color: var(--text-primary);
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+        }
+
+        select {
+            flex: 1;
+            min-width: 140px;
+            height: 38px;
+            padding: 0 32px 0 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            color: var(--text-primary);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238c96a8' stroke-width='2' stroke-linecap='square'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        select:hover, select:focus {
+            border-color: var(--accent);
+            background-color: var(--bg-canvas);
+        }
+
+        button {
+            height: 38px;
+            padding: 0 24px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #ffffff;
+            background-color: var(--accent);
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .chat-container { height: 94vh; }
+            .header-meta { display: none; }
+            .message-bubble { max-width: 90%; }
+            button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <header class="app-header">
+            <div class="header-title-group">
+                <h1>Dynamic Personality Chat Bot</h1>
+                <span class="header-subtitle">Multi-Model Inference Workspace</span>
+            </div>
+            <div class="header-meta">STATUS: READY</div>
+        </header>
+
+        <div class="chat-box" id="chat-box"></div>
+
+        <div class="input-container">
+            <textarea id="message" placeholder="Enter prompt..."></textarea>
+            <select id="model">
+                <option value="nemotron">nemotron3</option>
+                <option value="qwen3">Qwen3</option>
+                <option value="llama3">Llama3</option>
+                <option value="granite">Granite</option>
+                <option value="mixtral">Mixtral</option>
+            </select>
+            <select id="tone">
+                <option value="formal">Formal</option>
+                <option value="casual">Casual</option>
+                <option value="cheerful">Cheerful</option>
+            </select>
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        function appendMessage(text, sender) {
+            const chatBox = document.getElementById('chat-box');
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('chat-message', sender);
+            const bubbleElement = document.createElement('div');
+            bubbleElement.classList.add('message-bubble', sender);
+            bubbleElement.textContent = text;
+            messageElement.appendChild(bubbleElement);
+            chatBox.appendChild(messageElement);
+            chatBox.scrollTop = chatBox.scrollHeight; // Scroll to the latest message
+        }
+
+        function sendMessage() {
+            const message = document.getElementById('message').value;
+            const model = document.getElementById('model').value;
+            const tone = document.getElementById('tone').value;
+            
+            if (message.trim() === "") return; // Do not send empty messages
+
+            // Append user's message to chat
+            appendMessage(message, 'user');
+            document.getElementById('message').value = ''; // Clear input field
+
+            // Send the message to the server
+            fetch('/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    'message': message,
+                    'model': model,
+                    'tone': tone
+                }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    appendMessage('Error: ' + data.error, 'ai');
+                } else {
+                    appendMessage(data.response, 'ai');
+                }
+            })
+            .catch((error) => {
+                console.error('Error:', error);
+                appendMessage('Error: ' + error, 'ai');
+            });
+        }
+    </script>
+</body>
+</html>
